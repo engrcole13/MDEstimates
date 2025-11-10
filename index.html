@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estimating Data Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        /* Custom scrollbar for table if needed */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Modern Toggle */
+        .toggle-checkbox:checked { right: 0; border-color: #3b82f6; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #3b82f6; }
+        
+        /* Input reset */
+        input[type="search"]::-webkit-search-decoration,
+        input[type="search"]::-webkit-search-cancel-button,
+        input[type="search"]::-webkit-search-results-button,
+        input[type="search"]::-webkit-search-results-decoration { -webkit-appearance: none; }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+        
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-slate-200">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-slate-900">Estimating Data Search</h1>
+                <p class="text-slate-500 mt-1 text-lg">Find man-day estimates for work elements quickly.</p>
+            </div>
+        </header>
+
+        <!-- Main Content Card -->
+        <main class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row items-center justify-between gap-4">
+                <!-- Search Input -->
+                <div class="relative flex-grow w-full md:max-w-2xl">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <input type="search" id="searchInput" class="block w-full py-3 pl-12 pr-10 text-base text-slate-900 placeholder-slate-400 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow" placeholder="Search work items..." required>
+                    <button id="clearSearchBtn" class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 hover:text-slate-600 hidden">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
+                    <!-- Group Toggle -->
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="groupByToggle" class="sr-only peer">
+                        <div class="relative w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-slate-700">Group by Category</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Status Bar -->
+            <div class="px-6 py-3 bg-white flex justify-between items-center text-sm border-b border-slate-100">
+                <span id="resultCount" class="font-medium text-slate-700">Loading...</span>
+                <span id="dataSourceLabel" class="flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">
+                    <!-- Content set by JS -->
+                </span>
+            </div>
+
+            <!-- Table Container -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Work Element</th>
+                            <th scope="col" class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Description</th>
+                            <th scope="col" class="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">Unit</th>
+                            <th scope="col" class="px-6 py-3 text-xs font-semibold text-red-600 uppercase tracking-wider text-center bg-red-50/50">Adverse</th>
+                            <th scope="col" class="px-6 py-3 text-xs font-semibold text-blue-600 uppercase tracking-wider text-center bg-blue-50/50">Average</th>
+                            <th scope="col" class="px-6 py-3 text-xs font-semibold text-green-600 uppercase tracking-wider text-center bg-green-50/50">Favorable</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 bg-white">
+                        <!-- Rows injected here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="noResults" class="hidden py-16 text-center">
+                <svg class="mx-auto h-12 w-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-semibold text-slate-900">No matches found</h3>
+                <p class="mt-1 text-sm text-slate-500">Try adjusting your search terms.</p>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        // HARDCODED API URL
+        const API_URL = "https://sheetdb.io/api/v1/vlmyu33ile2lw";
+
+        // DEFAULT STATIC DATA (Fallback)
+        const staticDb = [
+            { cat: "Roads & Paving", work_el: "Roads", desc: "Asphalt Road (includes grading & base)", unit: "SM", adv: 0.149, avg: 0.074, fav: 0.0308 },
+            { cat: "Roads & Paving", work_el: "Roads", desc: "Concrete Road", unit: "SM", adv: 0.274, avg: 0.160, fav: 0.0765 },
+            { cat: "Roads & Paving", work_el: "Curbs", desc: "Concrete Curbs", unit: "LM", adv: 0.852, avg: 0.524, fav: 0.171 },
+            { cat: "Utility Installation", work_el: "Sewer", desc: "Sanitary Lines (V.C.)", unit: "LM", adv: 1.968, avg: 0.984, fav: 0.328 },
+            { cat: "Utility Installation", work_el: "Water", desc: "Water Lines (C.I.)", unit: "LM", adv: 1.246, avg: 0.787, fav: 0.361 },
+            { cat: "Earthwork/Trenching", work_el: "Machine Excavation", desc: "Trenches", unit: "CM", adv: 0.104, avg: 0.072, fav: 0.032 },
+            { cat: "Concrete Paving", work_el: "Forms", desc: "Place and remove forms", unit: "LM", adv: 0.0492, avg: 0.032, fav: 0.016 },
+            { cat: "Concrete Paving", work_el: "Placing", desc: "Mix and place concrete (Paving mixer)", unit: "CM", adv: 0.32, avg: 0.15, fav: 0.078 }
+        ];
+
+        let currentDb = [...staticDb]; 
+
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const tableBody = document.getElementById('tableBody');
+        const noResults = document.getElementById('noResults');
+        const resultCount = document.getElementById('resultCount');
+        const dataSourceLabel = document.getElementById('dataSourceLabel');
+        const groupByToggle = document.getElementById('groupByToggle');
+
+        function updateDataSourceLabel(type, error = false, cached = false) {
+             let icon, text, colorClass, bgClass;
+             if (error) {
+                 icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 mr-1.5 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>';
+                 text = cached ? 'Using cached data (update failed)' : 'Connection error (using static data)';
+                 colorClass = 'text-red-700'; bgClass = 'bg-red-50';
+             } else if (type === 'sheetdb') {
+                 icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 mr-1.5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>';
+                 text = 'Live data from SheetDB';
+                 colorClass = 'text-emerald-700'; bgClass = 'bg-emerald-50';
+             } else if (type === 'cached') {
+                 icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 mr-1.5 text-blue-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" /></svg>';
+                 text = 'Using cached data';
+                 colorClass = 'text-blue-700'; bgClass = 'bg-blue-50';
+             } else {
+                 icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 mr-1.5 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" /></svg>';
+                 text = 'Using static demo data';
+                 colorClass = 'text-slate-700'; bgClass = 'bg-slate-100';
+             }
+             dataSourceLabel.className = `flex items-center px-3 py-1 rounded-full text-xs font-medium ${bgClass} ${colorClass}`;
+             dataSourceLabel.innerHTML = `${icon} ${text}`;
+        }
+
+        async function fetchData() {
+            resultCount.textContent = 'Syncing data...';
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+
+                const newData = data.map(item => ({
+                    cat: item.Category || item.cat || "Unknown",
+                    work_el: item["Work Element"] || item.work_el || "-",
+                    desc: item.Description || item.desc || "Unknown",
+                    unit: item.Unit || item.unit || "-",
+                    adv: parseFloat(item.Adverse || item.adv) || 0,
+                    avg: parseFloat(item.Average || item.avg) || 0,
+                    fav: parseFloat(item.Favorable || item.fav) || 0
+                }));
+
+                currentDb = newData;
+                localStorage.setItem('picmw_data_cache', JSON.stringify(newData));
+                updateDataSourceLabel('sheetdb');
+
+            } catch (error) {
+                console.error("Fetch failed:", error);
+                const cachedDataStr = localStorage.getItem('picmw_data_cache');
+                if (cachedDataStr) {
+                     currentDb = JSON.parse(cachedDataStr);
+                     updateDataSourceLabel('cached', true, true);
+                } else {
+                     currentDb = [...staticDb];
+                     updateDataSourceLabel('static', true);
+                }
+            } finally {
+                renderTable(); 
+            }
+        }
+
+        function groupDataByCategory(data) {
+            return data.reduce((acc, item) => {
+                if (!acc[item.cat]) acc[item.cat] = [];
+                acc[item.cat].push(item);
+                return acc;
+            }, {});
+        }
+
+        function renderTable() {
+            const query = searchInput.value;
+            const filteredData = filterData(query);
+            const isGrouped = groupByToggle.checked;
+
+            tableBody.innerHTML = '';
+            if (filteredData.length === 0) {
+                noResults.classList.remove('hidden');
+                resultCount.textContent = 'No matching records';
+                return;
+            }
+
+            noResults.classList.add('hidden');
+            resultCount.textContent = `Showing ${filteredData.length} record(s)`;
+
+            if (isGrouped) {
+                const groupedData = groupDataByCategory(filteredData);
+                Object.keys(groupedData).sort().forEach(category => {
+                    const headerRow = document.createElement('tr');
+                    headerRow.innerHTML = `<th colspan="6" class="px-6 py-3 bg-slate-50/80 text-left text-sm font-bold text-slate-900 sticky top-0 backdrop-blur-sm">${category}</th>`;
+                    tableBody.appendChild(headerRow);
+                    groupedData[category].forEach(item => renderRow(item));
+                });
+            } else {
+                filteredData.forEach(item => renderRow(item));
+            }
+        }
+
+        function renderRow(item) {
+             const row = document.createElement('tr');
+             row.className = "hover:bg-slate-50 transition-colors";
+             row.innerHTML = `
+                 <td class="px-6 py-4 text-sm font-medium text-slate-900">${item.work_el}</td>
+                 <td class="px-6 py-4 text-sm text-slate-600">${item.desc}</td>
+                 <td class="px-6 py-4 text-sm text-center text-slate-500 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-800">${item.unit}</span></td>
+                 <td class="px-6 py-4 text-sm text-center font-medium text-red-700 whitespace-nowrap">${item.adv.toFixed(2)}</td>
+                 <td class="px-6 py-4 text-sm text-center font-semibold text-blue-700 whitespace-nowrap">${item.avg.toFixed(2)}</td>
+                 <td class="px-6 py-4 text-sm text-center font-medium text-green-700 whitespace-nowrap">${item.fav.toFixed(2)}</td>
+             `;
+             tableBody.appendChild(row);
+        }
+
+        function filterData(query) {
+            const lowerQuery = query.toLowerCase().trim();
+            if (!lowerQuery) return currentDb;
+            return currentDb.filter(item => 
+                (item.desc && item.desc.toLowerCase().includes(lowerQuery)) || 
+                (item.work_el && item.work_el.toLowerCase().includes(lowerQuery)) ||
+                (item.cat && item.cat.toLowerCase().includes(lowerQuery))
+            );
+        }
+
+        function handleSearchInput() {
+             renderTable();
+             clearSearchBtn.classList.toggle('hidden', searchInput.value.length === 0);
+        }
+
+        searchInput.addEventListener('input', handleSearchInput);
+        clearSearchBtn.addEventListener('click', () => { searchInput.value = ''; handleSearchInput(); searchInput.focus(); });
+        groupByToggle.addEventListener('change', renderTable);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            groupByToggle.checked = true; 
+            fetchData();
+            handleSearchInput();
+        });
+    </script>
+</body>
+</html>
