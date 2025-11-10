@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Estimating Data Search</title>
+    <!-- Favicon -->
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/2942/2942544.png" type="image/png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -59,10 +61,23 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
         
         <!-- Header -->
-        <header class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-slate-200">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-slate-900">Estimating Data Search</h1>
-                <p class="text-slate-500 mt-1 text-lg">Find man-day estimates for work elements quickly.</p>
+        <header class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-slate-200 gap-4">
+            <div class="flex items-center gap-4">
+                <!-- Logo -->
+                <div class="bg-blue-600 p-2.5 rounded-xl shadow-md flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 22h20"/>
+                        <path d="M6 18v-7"/>
+                        <path d="M10 18v-11"/>
+                        <path d="M14 18v-5"/>
+                        <path d="M18 18v-9"/>
+                        <path d="M3 6l9-4 9 4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight text-slate-900">Estimating Data Search</h1>
+                    <p class="text-slate-500 text-lg">Find man-day estimates for work elements quickly.</p>
+                </div>
             </div>
             <!-- Refresh Button -->
             <button id="refreshDataBtn" class="mt-4 md:mt-0 inline-flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
